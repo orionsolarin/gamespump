@@ -3,9 +3,10 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { AnalyticsInit } from "@/components/AnalyticsInit";
+import { HtmlDirSetter } from "@/components/HtmlDirSetter";
 
 const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-body",
   display: "swap",
 });
@@ -81,6 +82,8 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
+        {/* Sets lang/dir on <html> based on hostname — client-side to preserve SSG */}
+        <HtmlDirSetter />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-purple-600 focus:text-white focus:rounded-lg"
