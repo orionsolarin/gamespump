@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSession } from '@/lib/session';
-import { trackPageView, trackGameStart } from "@/lib/analytics";
+import { trackPageView, trackGameStart, trackShare } from "@/lib/analytics";
 import { Room, GAMES, Player } from '@/lib/types';
 import { Avatar } from '@/components/avatars/AvatarSVG';
 import { CopyIcon, CrownIcon, CheckIcon, UsersIcon, ClockIcon } from '@/components/icons/GameIcons';
@@ -445,9 +445,24 @@ export default function RoomPage({ params }: { params: { code: string } }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  function copyInvite() {
+  async function copyInvite() {
     const url = `${window.location.origin}/join/${params.code}`;
-    navigator.clipboard.writeText(url);
+    const text = `🎮 Join my GamesPump room!\nRoom code: ${params.code}`;
+
+    // Try native Web Share API first (mobile share sheets)
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: 'Join my GamesPump game!', text, url });
+        trackShare('native', 'lobby-invite');
+        return;
+      } catch {
+        // User cancelled or not supported — fall through to clipboard
+      }
+    }
+
+    // Fallback: copy to clipboard
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); } catch {}
+    trackShare('clipboard', 'lobby-invite');
     setCopiedInvite(true);
     setTimeout(() => setCopiedInvite(false), 2000);
   }
@@ -572,8 +587,14 @@ export default function RoomPage({ params }: { params: { code: string } }) {
               ring-1 ring-purple-500/30 text-white/80 hover:text-white hover:ring-purple-400/50
               active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
           >
-            <CopyIcon className="w-4 h-4" />
-            {copiedInvite ? 'Copied!' : 'Invite Friends'}
+            {copiedInvite ? (
+              <>
+                <CheckIcon className="w-4 h-4 text-emerald-400" />
+                Copied!
+              </>
+            ) : (
+              <>📤 Invite Friends</>
+            )}
           </button>
         </div>
 
